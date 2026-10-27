@@ -28,32 +28,43 @@ jobs:
         working-directory: qatrati-mobile-expo
         run: npm install --legacy-peer-deps
 
+      - name: Auto-patch app.json for Kotlin 1.9.25 & SDK 26
+        run: |
+          python3 -c "
+          import json, glob
+          for p in glob.glob('**/app.json', recursive=True):
+              try:
+                  with open(p, 'r') as f: d = json.load(f)
+                  if 'expo' in d:
+                      for plug in d['expo'].get('plugins', []):
+                          if isinstance(plug, list) and plug[0] == 'expo-build-properties':
+                              plug[1].setdefault('android', {})['kotlinVersion'] = '1.9.25'
+                              plug[1]['android']['minSdkVersion'] = 26
+                      with open(p, 'w') as f: json.dump(d, f, indent=2)
+                      print('Patched Kotlin 1.9.25 in:', p)
+              except Exception as e:
+                  print(e)
+          "
+
       - name: Expo Prebuild (Generate Android Project)
         working-directory: qatrati-mobile-expo
         run: npx expo prebuild --platform android --clean --no-install
 
-      - name: Fix Kotlin 1.9.25 & Min SDK 26 for Compose & Health Connect
+      - name: Force Kotlin 1.9.25 & MinSDK 26 Across All Gradle Files
         run: |
-          PROPS="qatrati-mobile-expo/android/gradle.properties"
-          if [ -f "$PROPS" ]; then
-            echo "" >> "$PROPS"
-            echo "android.kotlinVersion=1.9.25" >> "$PROPS"
-            echo "kotlinVersion=1.9.25" >> "$PROPS"
-            echo "android.minSdkVersion=26" >> "$PROPS"
-            echo "newArchEnabled=false" >> "$PROPS"
-            echo "org.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=512m" >> "$PROPS"
-          fi
-
-          BUILD_GRADLE="qatrati-mobile-expo/android/build.gradle"
-          if [ -f "$BUILD_GRADLE" ]; then
-            sed -i "s/kotlinVersion = .*/kotlinVersion = '1.9.25'/g" "$BUILD_GRADLE" || true
-          fi
-
-          APP_GRADLE="qatrati-mobile-expo/android/app/build.gradle"
-          if [ -f "$APP_GRADLE" ]; then
-            sed -i 's/minSdkVersion = .*/minSdkVersion = 26/g' "$APP_GRADLE" || true
-            sed -i 's/minSdkVersion Integer.parseInt(.*/minSdkVersion 26/g' "$APP_GRADLE" || true
-          fi
+          # Patch all build.gradle files recursively
+          find . -name "build.gradle" -exec sed -i "s/kotlinVersion = .*/kotlinVersion = '1.9.25'/g" {} + 2>/dev/null || true
+          find . -name "build.gradle" -exec sed -i "s/minSdkVersion = .*/minSdkVersion = 26/g" {} + 2>/dev/null || true
+          
+          # Patch all gradle.properties files recursively
+          find . -name "gradle.properties" -exec sh -c '
+            echo "" >> "$1"
+            echo "android.kotlinVersion=1.9.25" >> "$1"
+            echo "kotlinVersion=1.9.25" >> "$1"
+            echo "android.minSdkVersion=26" >> "$1"
+            echo "newArchEnabled=false" >> "$1"
+            echo "org.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=512m" >> "$1"
+          ' _ {} \; 2>/dev/null || true
 
       - name: Build Debug APK with Gradle
         working-directory: qatrati-mobile-expo/android
