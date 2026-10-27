@@ -39,10 +39,11 @@
       "expo-localization",
       "expo-sqlite",
       "expo-font",
-      [
+    [
         "expo-build-properties",
         {
           "android": {
+            "kotlinVersion": "1.9.25",
             "minSdkVersion": 26,
             "compileSdkVersion": 35,
             "targetSdkVersion": 34
