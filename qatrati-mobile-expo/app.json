@@ -1,0 +1,63 @@
+{
+  "expo": {
+    "name": "Qatrati • قطرتي وجرعتي",
+    "slug": "qatrati-med-reminder",
+    "version": "1.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#1E1F1F",
+    "extra": {
+      "supportsRTL": true,
+      "forcesRTL": false
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.qatrati.botanicalreminder",
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "fetch",
+          "processing",
+          "remote-notification"
+        ],
+        "NSHealthShareUsageDescription": "Qatrati optionally reads your sleep analysis from Apple Health to estimate when you wake up and ask if you want to adjust eligible waking-hours eye drops or medications. Sleep data is never uploaded off your device.",
+        "CFBundleAllowMixedLocalizations": true
+      }
+    },
+    "android": {
+      "package": "com.qatrati.botanicalreminder",
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.USE_EXACT_ALARM",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.VIBRATE",
+        "android.permission.WAKE_LOCK",
+        "android.permission.health.READ_SLEEP"
+      ]
+    },
+    "plugins": [
+      "expo-localization",
+      "expo-sqlite",
+      "expo-font",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26,
+            "compileSdkVersion": 35,
+            "targetSdkVersion": 34
+          },
+          "ios": {
+            "deploymentTarget": "15.1"
+          }
+        }
+      ],
+      [
+        "react-native-health-connect",
+        {
+          "rationaleActivity": true
+        }
+      ]
+    ]
+  }
+}
