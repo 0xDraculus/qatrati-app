@@ -30,17 +30,25 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Expo Prebuild (Generate Native Android Project)
+      - name: Expo Prebuild (Generate Android Project)
         run: npx expo prebuild --platform android --clean --no-install
 
-      - name: Build Release APK with Gradle
+      - name: Ensure Min SDK 26 for Health Connect
         run: |
-          cd android
+          if [ -f android/app/build.gradle ]; then
+            sed -i 's/minSdkVersion = .*/minSdkVersion = 26/g' android/app/build.gradle || true
+            sed -i 's/minSdkVersion Integer.parseInt(.*/minSdkVersion 26/g' android/app/build.gradle || true
+          fi
+
+      - name: Build Debug APK with Gradle
+        working-directory: qatrati-mobile-expo/android
+        run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleDebug --no-daemon -PminSdkVersion=26
 
       - name: Upload Ready-to-Install APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: qatrati-release-apk
-          path: qatrati-mobile-expo/android/app/build/outputs/apk/release/*.apk
+          name: qatrati-app-debug
+          path: qatrati-mobile-expo/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
