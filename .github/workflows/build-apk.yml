@@ -8,9 +8,6 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: qatrati-mobile-expo
 
     steps:
       - name: Checkout repository
@@ -28,23 +25,47 @@ jobs:
           java-version: '17'
 
       - name: Install dependencies
+        working-directory: qatrati-mobile-expo
         run: npm install --legacy-peer-deps
 
       - name: Expo Prebuild (Generate Android Project)
+        working-directory: qatrati-mobile-expo
         run: npx expo prebuild --platform android --clean --no-install
 
-      - name: Ensure Min SDK 26 for Health Connect
+      - name: Fix Kotlin 1.9.25 & Min SDK 26 for Compose & Health Connect
         run: |
-          if [ -f android/app/build.gradle ]; then
-            sed -i 's/minSdkVersion = .*/minSdkVersion = 26/g' android/app/build.gradle || true
-            sed -i 's/minSdkVersion Integer.parseInt(.*/minSdkVersion 26/g' android/app/build.gradle || true
+          PROPS="qatrati-mobile-expo/android/gradle.properties"
+          if [ -f "$PROPS" ]; then
+            echo "" >> "$PROPS"
+            echo "android.kotlinVersion=1.9.25" >> "$PROPS"
+            echo "kotlinVersion=1.9.25" >> "$PROPS"
+            echo "android.minSdkVersion=26" >> "$PROPS"
+            echo "newArchEnabled=false" >> "$PROPS"
+            echo "org.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=512m" >> "$PROPS"
+          fi
+
+          BUILD_GRADLE="qatrati-mobile-expo/android/build.gradle"
+          if [ -f "$BUILD_GRADLE" ]; then
+            sed -i "s/kotlinVersion = .*/kotlinVersion = '1.9.25'/g" "$BUILD_GRADLE" || true
+          fi
+
+          APP_GRADLE="qatrati-mobile-expo/android/app/build.gradle"
+          if [ -f "$APP_GRADLE" ]; then
+            sed -i 's/minSdkVersion = .*/minSdkVersion = 26/g' "$APP_GRADLE" || true
+            sed -i 's/minSdkVersion Integer.parseInt(.*/minSdkVersion 26/g' "$APP_GRADLE" || true
           fi
 
       - name: Build Debug APK with Gradle
         working-directory: qatrati-mobile-expo/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon -PminSdkVersion=26
+          ./gradlew assembleDebug --no-daemon \
+            -Dorg.gradle.jvmargs="-Xmx3072m" \
+            -Pandroid.kotlinVersion=1.9.25 \
+            -PkotlinVersion=1.9.25 \
+            -Pandroid.minSdkVersion=26 \
+            -PnewArchEnabled=false \
+            -Pandroidx.compose.compiler.suppressKotlinVersionCompatibilityCheck=true
 
       - name: Upload Ready-to-Install APK Artifact
         uses: actions/upload-artifact@v4
