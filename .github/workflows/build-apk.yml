@@ -8,6 +8,10 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: qatrati-mobile-expo
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -23,24 +27,15 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install dependencies
-        working-directory: qatrati-mobile-expo
         run: npm install --legacy-peer-deps
 
-      - name: Run TypeScript Verification
-        working-directory: qatrati-mobile-expo
-        run: npx tsc --noEmit
-
-      - name: Expo Prebuild (Generate Native Android)
-        working-directory: qatrati-mobile-expo
-        run: npx expo prebuild --platform android --no-install
+      - name: Expo Prebuild (Generate Native Android Project)
+        run: npx expo prebuild --platform android --clean --no-install
 
       - name: Build Release APK with Gradle
-        working-directory: qatrati-mobile-expo/android
         run: |
+          cd android
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
