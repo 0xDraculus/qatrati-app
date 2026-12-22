@@ -1,50 +1,53 @@
-# Qatrati (قطرتي وجرعتي) — Installable React Native (Expo Development Build) Mobile App
+# Qatrati mobile development
 
-Vintage Botanical Chalkboard bilingual (Arabic RTL / English LTR) mobile medication & eye drops reminder app for **Android** and **iOS**.
+[Project overview](../README.md) · [Package scripts](package.json) · [Native settings](app.json) · [EAS profiles](eas.json)
 
-## 1. Complete Project Structure (Audited v1.1.0)
-- `index.js`: Root entry point registering `notifee.onBackgroundEvent` (headless lock-screen notification actions when the app is closed) and `registerBackgroundQueueRefillTask()`.
-- `App.tsx`: Full application shell, SQLite initialization, instant RTL/LTR layout direction switching, foreground notification listener, AppState wake-up estimator, 5-screen bottom tab navigator, and consent/confirmation modals.
-- `tsconfig.json` & `babel.config.js`: Expo SDK 52 TypeScript and Babel configurations.
-- `app.json` & `eas.json`: Native Android (`minSdkVersion: 26`, `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `READ_SLEEP`) and iOS (`UIBackgroundModes`, `NSHealthShareUsageDescription`) build configs.
-- `.github/workflows/build-android-apk.yml`, `build-apk.sh`, `build-apk.bat`: Automated cloud and local `.apk` build scripts.
-- `src/core/schedulingEngine.ts`: Clinical scheduling engine strictly distinguishing `fixed_interval` (full 24-hour cycle including sleep), `daily_count` (never auto-converted to every 6 hours), and `waking_hours` (wake-time adaptive with minimum interval conflict checks).
-- `src/db/database.ts`: Singleton `expo-sqlite` connection manager with 3-step `PRAGMA user_version` migrations, full CRUD operations, CSV export (`expo-file-system` + `expo-sharing`), and PDF report export (`expo-print` + `expo-sharing`).
-- `src/services/notificationService.ts`: Android & iOS local notification channels/categories (`@notifee/react-native`), rolling 60-slot notification queue (respecting the iOS 64 `UNNotificationRequest` limit), `SCHEDULE_EXACT_ALARM` / Doze handling, and headless SQLite recording.
-- `src/services/sleepEstimationService.ts`: Optional (off by default) sleep estimation via Android **Health Connect** (`SleepSession`, supporting shared Samsung Health data) and iOS **Apple HealthKit** (`SleepAnalysis`), falling back to manual wake-up confirmation.
-- `src/i18n/translations.ts`: Complete Arabic (`ar`) and English (`en`) translation dictionaries and localized date/time/number formatters.
-- `src/components/BotanicalSvg.tsx`: Vintage Botanical Chalkboard inline SVG corner ornaments, lace doily motifs, and directional icons using `react-native-svg`.
-- `src/screens/`:
-  - `DashboardScreen.tsx`: Today's Dashboard, wake-up confirmation prompt, and dose cards.
-  - `AddMedicineScreen.tsx`: Add Medicine / Eye Drops form with 3-mode timing taxonomy.
-  - `ScheduleScreen.tsx`: Upcoming Schedule, fixed vs. adaptive badges, and wake-up/conflict simulator.
-  - `HistoryScreen.tsx`: Dose & Notification History with CSV and PDF export.
-  - `SettingsScreen.tsx`: Language switcher, SQLite privacy, Health Connect consent, notification queue sync, and Delete All Data.
+The mobile app uses React Native 0.76, Expo SDK 52 and TypeScript. Run the commands below from `qatrati-mobile-expo`. The native notification and health integrations require an Android or iOS build with those modules installed.
 
-## 2. Quick Start (Development Build)
-```bash
+## Local setup
+
+Install Node.js 20 and npm. For Android, use JDK 17 and Android SDK 35 with an emulator or connected device. The configured Android minimum is API 26. For iOS, use macOS, Xcode and CocoaPods. The configured deployment target is iOS 15.1.
+
+```sh
 npm install --legacy-peer-deps
-npx tsc --noEmit
-npx expo prebuild --clean
-npx expo run:android   # or npx expo run:ios
+npm run typecheck
 ```
 
-## 3. طريقة استخراج ملف التثبيت المباشر (`.apk`) لأجهزة أندرويد (3 طرق جاهزة)
+Run `npm run android` or `npm run ios` to build the app for your platform. If you already installed a compatible development client, `npm start` launches Metro in development-client mode.
 
-تم تضمين ملفات البناء التلقائي (`eas.json`، `.github/workflows/build-android-apk.yml`، `build-apk.sh`، و`build-apk.bat`) داخل المشروع:
+The `prebuild` script uses `--clean`. Save any manual native changes before running it because it regenerates the native directories.
 
-### الطريقة الأولى: عبر GitHub Actions مجاناً (بدون تثبيت أي برامج على جهازك)
-1. ارفع ملفات هذا المشروع إلى مستودع (Repository) على حسابك في GitHub.
-2. افتح تبويب **Actions** ثم اختر **Build Android APK (Qatrati)** واضغط **Run workflow**.
-3. سيقوم الخادم بتثبيت الحزم وفحص كود TypeScript وبناء ملف `qatrati-release-apk` لتنزيله مباشرة.
+## Choose an Android build
 
-### الطريقة الثانية: عبر Expo EAS Cloud
-```bash
-npm install -g eas-cli
-eas login
-eas build -p android --profile preview-apk
-```
+| Goal | Method | Output |
+| --- | --- | --- |
+| Check the app in CI | Open **Actions → Build Android APK (Qatrati) → Run workflow** | A successful run uploads the `qatrati-app-debug` artifact |
+| Distribute a preview internally | With EAS CLI configured, run `eas login` and `npm run build:apk:eas` | APK from the `preview-apk` profile |
+| Build locally | Run `build-apk.bat` on Windows or `bash build-apk.sh` on macOS or Linux | Gradle release output in `android/app/build/outputs/apk/release/` |
 
-### الطريقة الثالثة: البناء المحلي عبر Gradle
-شغّل `build-apk.bat` (على ويندوز) أو `./build-apk.sh` (على ماك/لينكس) لتوليد الملف في:
-`android/app/build/outputs/apk/release/app-release.apk`
+The [active workflow](../.github/workflows/build-apk.yml) runs an Android prebuild and sets Kotlin 1.9.25, minimum SDK 26 and the legacy architecture before `assembleDebug`. The standalone YAML file at the repository root is outside the workflow directory. The local scripts run a TypeScript check and `assembleRelease`. Verify signing separately before distributing a release.
+
+## Code map
+
+| Area | Responsibility |
+| --- | --- |
+| [index.js](index.js) | Registers the app, background notification actions and the queue refill task |
+| [App.tsx](App.tsx) | Initializes SQLite, loads settings and sample data, and coordinates the five screens |
+| [Scheduling engine](src/core/schedulingEngine.ts) | Generates daily slots, checks wake-time adjustments and builds the rolling queue |
+| [Local database](src/db/database.ts) | Applies schema migrations, stores settings and history, and generates CSV and PDF exports |
+| [Notification service](src/services/notificationService.ts) | Configures Notifee channels, categories, actions and background refresh |
+| [Sleep estimation](src/services/sleepEstimationService.ts) | Requests optional sleep access through Health Connect or HealthKit and handles manual fallback |
+| [Translations](src/i18n/translations.ts) | Supplies English and Arabic strings and formatting helpers |
+| [Screens](src/screens/) | Dashboard, medication entry, schedule, history and settings |
+| [Botanical artwork](src/components/BotanicalSvg.tsx) | Draws the interface ornaments and directional icons |
+
+## Device checks
+
+Use fictional records for each check. A successful package build only confirms compilation.
+
+- Deny optional sleep access and verify that manual confirmation remains available.
+- Review each timing mode in **Schedule** and inspect any spacing conflict before saving.
+- Check notification actions in both the foreground and background. Reopen the app and verify the event in **History**.
+- Test the layout in both languages, then examine CSV and PDF exports for dates, labels and text direction.
+
+Keep real medication records, device logs, signing keys and exported reports outside the repository.
